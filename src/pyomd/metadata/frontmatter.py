@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +16,14 @@ ParseFunction = Callable[[str], tuple[MetaDict, str]]
 Number = int | float
 Span = tuple[int, int]
 
+
+
+def _q(s: str, flow: bool = False) -> str:
+    """Double-quote a value that YAML would otherwise misparse (e.g. [[link]])."""
+    bad = (s[:1] != "" and s[0] in "[{*&!|>@%`'\"#") or ": " in s or " #" in s or s.endswith(":")
+    if flow:
+        bad = bad or any(c in s for c in ",[]{}")
+    return json.dumps(s, ensure_ascii=False) if bad else s
 
 class Frontmatter(Metadata):
     """A note's frontmatter.
@@ -40,9 +49,9 @@ class Frontmatter(Metadata):
                 continue
 
             if len(v) == 1:
-                metadata_repr += f"{k}: {v[0]}\n"
+                metadata_repr += f"{k}: {_q(v[0])}\n"
             else:
-                metadata_repr += f"{k}: [ {', '.join(v)} ]\n"
+                metadata_repr += f"{k}: [ {', '.join(_q(i, True) for i in v)} ]\n"
         out = "---\n" + metadata_repr + "---\n"
         return out
 

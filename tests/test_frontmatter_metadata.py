@@ -86,3 +86,12 @@ class TestFrontmatter:
             valid_file.write_text("---\ntitle: Valid\n---\nContent")
 
             assert Frontmatter.is_frontmatter_valid(valid_file) is True
+
+
+def test_to_string_quotes_links():
+    import yaml
+    from pyomd.metadata.frontmatter import Frontmatter
+
+    f = Frontmatter('---\ntype: "[[Hike]]"\ntags: ["[[A]]", b]\n---\nbody\n')
+    out = f.to_string().strip().strip("-")
+    assert yaml.safe_load(out) == {"type": "[[Hike]]", "tags": ["[[A]]", "b"]}
