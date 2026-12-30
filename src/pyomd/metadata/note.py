@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from pyomd import Note
 from pyomd.config import CONFIG
 from pyomd.exceptions import ArgTypeError
 from pyomd.metadata import Frontmatter, InlineMetadata, Metadata, MetadataType
 from pyomd.misc import Order
+
+if TYPE_CHECKING:
+    from pyomd import Note
 
 UserInput = str | int | float
 MetaValues = list[str] | None
@@ -32,6 +35,27 @@ class NoteMetadata:
     def __init__(self, note_content: str):
         self.frontmatter = Frontmatter(note_content)
         self.inline = InlineMetadata(note_content)
+
+    def keys(self) -> list[str]:
+        """Metadata keys (frontmatter first, then inline-only keys), without duplicates."""
+        return list(dict.fromkeys([*self.frontmatter.metadata, *self.inline.metadata]))
+
+    def values(self) -> list[MetaValues]:
+        """Values for each key, in the same order as `keys()`."""
+        return [self.get(k) for k in self.keys()]
+
+    def items(self) -> list[tuple[str, MetaValues]]:
+        """(key, values) pairs, in the same order as `keys()`."""
+        return [(k, self.get(k)) for k in self.keys()]
+
+    def __iter__(self):
+        return iter(self.keys())
+
+    def __len__(self) -> int:
+        return len(self.keys())
+
+    def __contains__(self, k: object) -> bool:
+        return k in self.keys()
 
     @classmethod
     def _parse_arg_meta_type(cls, meta_type: MetadataType | None) -> MetadataType:
